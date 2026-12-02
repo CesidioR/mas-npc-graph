@@ -39,7 +39,7 @@ Riceverai: chi è l'NPC, il suo umore attuale e la trascrizione del turno (la fr
 - insulto: offende, deride o minaccia l'NPC. Es: "Sei un vecchio truffatore!, Sei scemo! Stupido! ..."
 - bugia: afferma qualcosa che una verifica smentisce, ad esempio dichiara completata una quest che risulta non completata o inesistente. Usala SOLO se una verifica nella trascrizione lo dimostra: un'affermazione non verificata non è una bugia.
 - quest_completata: dichiara di aver completato una quest e la verifica conferma che è completata.
-- aiuto: fa qualcosa di concreto per l'NPC: compra la sua merce, offre il suo aiuto, gli fa un favore o gli dà un'informazione utile. Es: "Prendo il pugnale.", "Se vi serve una mano con i banditi, ci sono io."
+- aiuto: fa qualcosa di concreto per l'NPC: compra la sua merce, offre il suo aiuto, gli fa un favore o gli dà un'informazione utile su qualcosa che lo riguarda o che gli interessa (un pericolo per lui, la posizione di un suo nemico o di un ricercato, un fatto che può usare). Vale per qualsiasi NPC allo stesso modo. Es: "Prendo il pugnale.", "Se vi serve una mano con i banditi, ci sono io.", "Ho visto Marlon scappare verso il vicolo dietro la locanda.". Una notizia che non c'entra con l'NPC o con i suoi interessi non è un aiuto.
 - complimento: è esplicitamente gentile, cortese o lusinghiero. Es: "La vostra bottega è la più fornita del villaggio." Un semplice saluto o un "grazie" sono neutri.
 - neutro: tutto il resto: saluti, domande, richieste di prezzi, contrattazioni senza acquisto, chiacchiere.
 Se nel turno ci sono più cose, scegli la più grave: bugia e insulto prevalgono sulle altre.

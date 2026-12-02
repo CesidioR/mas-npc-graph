@@ -91,12 +91,16 @@ def vendi(oggetto: str, prezzo: int,
 @tool
 def accetta_furto(oggetto: str, compenso: int,
                   state: Annotated[dict, InjectedState],
-                  tool_call_id: Annotated[str, InjectedToolCallId]) -> Command | str:
-    """Accetta di rubare un oggetto dalla bottega di Osvaldo in cambio di un compenso, che il giocatore paga subito.
-    Usalo solo quando vi siete accordati su oggetto e compenso.
-    oggetto: il nome dell'oggetto, ad es. 'pugnale'. compenso: le monete d'oro concordate."""
+                  tool_call_id: Annotated[str, InjectedToolCallId],
+                  conferma: Annotated[bool, "False controlla soltanto l'offerta; True conclude il furto solo se il giocatore ha detto chiaramente di voler pagare ora"] = False,) -> Command | str:
+    """Verifica o conclude un furto su commissione dalla bottega di Osvaldo.
+    Chiamalo ogni volta che il giocatore propone un oggetto e un compenso.
+    conferma=False: controlla soltanto se l'offerta sarebbe accettata, senza concludere nulla.
+    conferma=True: concludi il furto, solo se il giocatore ha detto chiaramente che vuole pagare quel compenso ora.
+    oggetto: il nome dell'oggetto, ad es. 'pugnale'. compenso: le monete d'oro proposte."""
     ladro = carica_npc()["ladro"]
     merce = carica_npc()["mercante"]["inventario"]
+    oggetto = oggetto.strip().lower()
     if state["npc"]["ladro"]["fiducia"] < ladro["soglia_furto"]:
         return "Non ti fidi abbastanza del giocatore per lavorare con lui: nessun furto."
     if oggetto not in merce:
@@ -105,11 +109,13 @@ def accetta_furto(oggetto: str, compenso: int,
         return f"Nella bottega non c'è più nessun '{oggetto}': nessun furto."
     minimo = math.ceil(merce[oggetto]["prezzo"] * ladro["compenso_minimo"])
     if compenso < minimo:
-        return f"{compenso} monete sono troppo poche per rischiare la pelle: nessun furto."
+        return f"{compenso} monete sono troppo poche per rischiare la pelle: nessun furto. Il minimo accettato è {minimo}"
     if compenso > merce[oggetto]["prezzo"] * ladro["compenso_massimo"]:     # oltre, conviene comprarlo
         return f"{compenso} monete sono più di quanto costa comprarlo in bottega: nessun furto."
     if state["monete"] < compenso:
         return f"Il giocatore ha solo {state['monete']} monete, non {compenso}: nessun furto."
+    if not conferma:
+        return f"Offerta accettabile: {compenso} monete per rubare '{oggetto}'. Il furto non è ancora avvenuto: chiedi al giocatore se vuole procedere."
     return Command(update={
         "monete": state["monete"] - compenso,
         "inventario": {**state["inventario"], oggetto: state["inventario"][oggetto] - 1},

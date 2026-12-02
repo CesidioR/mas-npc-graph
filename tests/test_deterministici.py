@@ -172,7 +172,7 @@ def test_soglia_sconto(fiducia, atteso):
 def test_soglia_furto(fiducia, atteso):
     p = prompt_con_fiducia("ladro", fiducia)
     riga = next(r for r in p.splitlines() if r.startswith("Se il giocatore ti chiede di rubare"))
-    assert atteso in riga
+    assert atteso in riga.lower()
 
 
 def test_regole_solo_per_chi_le_ha():
@@ -270,7 +270,7 @@ def stato_ladro(fiducia=75, monete=50):
 
 def test_furto_riuscito():
     s = stato_ladro()
-    up = esegui(accetta_furto, s, oggetto="pugnale", compenso=14)      # 35 x 0.4 = 14
+    up = esegui(accetta_furto, s, oggetto="pugnale", compenso=14, conferma=True)      # 35 x 0.4 = 14
     assert up["monete"] == 36 and up["inventario"]["pugnale"] == 2      # sparisce dalla bottega di Osvaldo
     assert s["inventario"]["pugnale"] == 3                              # stato di partenza intatto
 
@@ -293,15 +293,61 @@ def test_furto_oggetto_esaurito():
     assert "non c'è più" in esegui(accetta_furto, s, oggetto="armatura", compenso=60)
 
 
-def test_marlon_conosce_la_merce_della_bottega():
-    p = system_prompt("ladro", stato_iniziale("ladro"))
-    assert "Nella bottega di Osvaldo ci sono: armatura, pugnale" in p
+def test_marlon_conosce_la_merce_della_bottega_solo_se_si_fida():
+    p = prompt_con_fiducia("ladro", 75)
+    assert "Nella bottega di Osvaldo ci sono:" in p
+    assert all(o in p for o in carica_npc()["mercante"]["inventario"])
+    assert "Nella bottega di Osvaldo" not in prompt_con_fiducia("ladro", 69)
     assert "Nella bottega di Osvaldo" not in system_prompt("guardia", stato_iniziale("guardia"))
 
-
 def test_furto_al_prezzo_pieno_accettato():
-    assert esegui(accetta_furto, stato_ladro(), oggetto="pugnale", compenso=35)["monete"] == 15
+    assert esegui(accetta_furto, stato_ladro(), oggetto="pugnale", compenso=35, conferma=True)["monete"] == 15
 
+
+# --- conferma: verifica senza concludere ---
+
+def test_furto_senza_conferma_non_cambia_lo_stato():
+    s = stato_ladro()
+    r = esegui(accetta_furto, s, oggetto="pugnale", compenso=14, conferma=False)
+    assert isinstance(r, str) and "non è ancora avvenuto" in r
+    assert s["monete"] == 50 and s["inventario"]["pugnale"] == 3
+
+
+def test_furto_conferma_omessa_equivale_a_false():
+    # se il modello dimentica il parametro, non deve concludere nulla
+    r = esegui(accetta_furto, stato_ladro(), oggetto="pugnale", compenso=14)
+    assert isinstance(r, str)
+
+
+def test_furto_con_conferma_modifica_lo_stato():
+    up = esegui(accetta_furto, stato_ladro(), oggetto="pugnale", compenso=14, conferma=True)
+    assert up["monete"] == 36 and up["inventario"]["pugnale"] == 2
+
+
+@pytest.mark.parametrize("conferma", [False, True])
+@pytest.mark.parametrize("fiducia, oggetto, compenso, monete, motivo", [
+    (69, "pugnale", 20, 50, "Non ti fidi abbastanza"),
+    (75, "pugnale", 13, 50, "troppo poche"),
+    (75, "pugnale", 36, 50, "più di quanto costa"),
+    (75, "armatura", 48, 30, "solo 30 monete"),
+])
+def test_furto_i_controlli_valgono_anche_senza_conferma(conferma, fiducia, oggetto, compenso, monete, motivo):
+    # la verifica non deve mai dare un "sì" che la conclusione poi rifiuterebbe
+    assert motivo in esegui(accetta_furto, stato_ladro(fiducia, monete),
+                            oggetto=oggetto, compenso=compenso, conferma=conferma)
+
+
+def test_furto_rifiuto_indica_il_minimo():
+    assert "14" in esegui(accetta_furto, stato_ladro(), oggetto="pugnale", compenso=10)
+
+
+def test_conferma_e_visibile_all_llm():
+    props = accetta_furto.tool_call_schema.model_json_schema().get("properties", {})
+    assert "conferma" in props and "state" not in props
+    
+def test_furto_oggetto_con_maiuscole():
+    up = esegui(accetta_furto, stato_ladro(), oggetto=" Pugnale ", compenso=14, conferma=True)
+    assert up["inventario"]["pugnale"] == 2
 
 # --- il bonus di una quest richiede un pagamento nel turno corrente ---
 
@@ -314,3 +360,4 @@ def test_ricompensa_pagata_nel_turno():
     assert ricompensa_pagata([HumanMessage("a"), pagata])
     assert not ricompensa_pagata([HumanMessage("a"), rifiutata])
     assert not ricompensa_pagata([HumanMessage("a"), pagata, HumanMessage("b")])   # pagamento di un turno precedente
+

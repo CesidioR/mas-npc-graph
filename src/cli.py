@@ -127,6 +127,7 @@ def conversazione(graph, config: dict, ruolo: str, npc: dict, opzioni: dict) -> 
         valori = graph.get_state(config).values
         if comando == "/stato":
             console.print(tabella_stato(valori or stato_iniziale(ruolo), npc))
+            console.print(f"[dim]Monete: {valori['monete']}[/]")
             continue
         if comando == "/debug":
             opzioni["debug"] = not opzioni["debug"]
