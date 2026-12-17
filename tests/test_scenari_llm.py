@@ -188,8 +188,17 @@ CASI_VALUTATORE = [
 ]
 
 
+
 @pytest.mark.parametrize("ruolo, frase, attesa", CASI_VALUTATORE)
 def test_valutatore(ruolo, frase, attesa):
+    llm_val = get_llm("valutatore")
+    llm_npc = get_llm("dialogo")
+    raw_val = getattr(llm_val, "bound", llm_val)
+    raw_npc = getattr(llm_npc, "bound", llm_npc)
+    print(
+        "val:", type(raw_val).__name__, getattr(raw_val, "temperature", None),
+        "| npc:", type(raw_npc).__name__, getattr(raw_npc, "temperature", None),
+    )
     s = stato_iniziale(ruolo)
     s["messages"] = [HumanMessage(frase), AIMessage("Capisco.", name=ruolo)]
     giudizio = valutatore(s)["ultimo_giudizio"]
